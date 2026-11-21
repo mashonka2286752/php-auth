@@ -67,24 +67,6 @@ function authenticate($username, $password, $database) {
     }
 }
 
-
-// Пример использования
-echo "Регистрация<br>";
-register("alice", "mysecretpassword123", $database);
-register("bob", "mysecretpassword123", $database); // тот же пароль, но соль будет другой
-
-echo "<brБаза данных<br>";
-// Цикл по всем элементам массива
-foreach ($database as $username => $data) {
-    echo "<br>Пользователь: {$username}<br>";
-    echo "  Хеш пароля: {$data['password_hash']}<br>";
-    echo "  Соль: {$data['salt']}<br>";
-    echo "  Создан: {$data['created_at']}<br>";
-}
-
-echo "<br>Авторизация<br>";
-authenticate("alice", "mysecretpassword123", $database); // правильный пароль
-authenticate("alice", "wrongpassword", $database);        // неправильный пароль
-authenticate("bob", "mysecretpassword123", $database);    // правильный пароль
+thenticate("bob", "mysecretpassword123", $database);    // правильный пароль
 
 ?>
