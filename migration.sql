@@ -1,0 +1,10 @@
+CREATE TABLE users (
+    user_id       INT PRIMARY KEY AUTO_INCREMENT,
+    username      VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    salt          VARCHAR(255) NOT NULL,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_login    DATETIME NULL
+);
+
+CREATE INDEX idx_users_username ON users(username);
