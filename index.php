@@ -1,72 +1,62 @@
 <?php
 
-$database = [];
+// Подключаем файл с функциями авторизации
+require_once 'auth.php';
 
-// Генерируем случайную соль
-function generate_salt() {
-    return bin2hex(random_bytes(16));
+echo "<h2>Тест-кейсы</h2>";
+
+// Создаём тестового пользователя
+create_user("testuser", "correctpass", $pdo);
+
+// Тест 1: пустой логин
+echo "<h3>Тест 1: пустой логин</h3>";
+$stmt = $pdo->prepare("SELECT user_id FROM users WHERE username = ?");
+$stmt->execute([""]);
+echo !$stmt->fetch() ? "Пройден: пустой логин не найден<br>" : "Провален<br>";
+
+// Тест 2: пустой пароль
+echo "<h3>Тест 2: пустой пароль</h3>";
+$stmt = $pdo->prepare("SELECT password_hash, salt FROM users WHERE username = ?");
+$stmt->execute(["testuser"]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
+$hash = hash('sha256', "" . $user['salt']);
+echo $hash !== $user['password_hash'] ? "Пройден: пустой пароль не подошёл<br>" : "Провален<br>";
+
+// Тест 3: чужой пароль
+echo "<h3>Тест 3: чужой пароль</h3>";
+$stmt = $pdo->prepare("SELECT password_hash, salt FROM users WHERE username = ?");
+$stmt->execute(["testuser"]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
+$hash = hash('sha256', "wrongpass" . $user['salt']);
+echo $hash !== $user['password_hash'] ? "Пройден: чужой пароль не подошёл<br>" : "Провален<br>";
+
+// Тест 4: регистр логина
+echo "<h3>Тест 4: регистр логина (CAPS)</h3>";
+create_user("TestUser", "pass123", $pdo); 
+$stmt = $pdo->prepare("SELECT user_id FROM users WHERE username = ?");
+$stmt->execute(["TestUser"]);
+$user1 = $stmt->fetch();
+$stmt->execute(["testuser"]);
+$user2 = $stmt->fetch();
+if ($user1 && $user2 && $user1['user_id'] !== $user2['user_id']) {
+    echo "Пройден: TestUser и testuser — разные пользователи<br>";
+} else {
+    echo "Провален (или БД нечувствительна к регистру)<br>";
 }
 
-//Хеширует пароль с солью
-function hash_password($password, $salt) {
-    // Объединяем пароль и соль в одну строку
-    $password_with_salt = $password . $salt;
-    // Создаём SHA-256 хеш
-    $hashed = hash('sha256', $password_with_salt);
-    return $hashed;
-}
+// Тест 5: проверка времени
+echo "<h3>Тест 5: проверка времени</h3>";
+$stmt = $pdo->prepare("SELECT created_at, last_login FROM users WHERE username = ?");
+$stmt->execute(["testuser"]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
+echo "Создан: " . $user['created_at'] . "<br>";
+echo "Вход до теста: " . ($user['last_login'] ?? 'NULL') . "<br>";
 
- //Регистрация нового пользователя
-function register($username, $password, &$database) {
-    if (array_key_exists($username, $database)) {
-        echo "Пользователь '{$username}' уже существует!<br>";
-        return false;
-    }
+authenticate("testuser", "correctpass", $pdo);
 
-    // Генерируем случайную соль для этого пользователя
-    $salt = generate_salt();
-
-    // Хешируем пароль с солью
-    $password_hash = hash_password($password, $salt);
-
-    // Сохраняем данные в бд
-    $database[$username] = [
-        "password_hash" => $password_hash,  // хеш пароля
-        "salt"          => $salt,            // соль
-        "created_at"    => date("Y-m-d H:i:s") // текущая дата и время
-    ];
-
-    echo "Пользователь '{$username}' успешно зарегистрирован!<br>";
-    return true;
-}
-
-//Проверка пароля при входе (аутентификация)
-function authenticate($username, $password, $database) {
-    // Проверяем, существует ли пользователь в БД
-    if (!array_key_exists($username, $database)) {
-        echo "Пользователь '{$username}' не найден!<br>";
-        return false;
-    }
-
-    // Получаем данные пользователя из БД
-    $user_data = $database[$username];
-
-    // Получаем соль этого пользователя
-    $salt = $user_data["salt"];
-
-    // Хешируем введённый пароль с той же солью
-    $password_hash = hash_password($password, $salt);
-
-    // Сравниваем хеши
-    if ($password_hash === $user_data["password_hash"]) {
-        echo "Добро пожаловать, {$username}!<br>";
-        return true;
-    } else {
-        echo "Неверный пароль!<br>";
-        return false;
-    }
-}
-
-thenticate("bob", "mysecretpassword123", $database);    // правильный пароль
+$stmt->execute(["testuser"]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
+echo "Вход после теста: " . ($user['last_login'] ?? 'NULL') . "<br>";
+echo $user['last_login'] !== null ? "Пройден: время входа обновилось<br>" : "Провален<br>";
 
 ?>
