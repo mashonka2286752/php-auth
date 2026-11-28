@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  # 1. Веб-сервер (PHP + Apache)
+  web:
+    build: .
+    ports:
+      - "8080:80" # Порт 8080 на вашем ПК будет смотреть на порт 80 внутри контейнера
+    volumes:
+      - .:/var/www/html # Синхронизация: изменения в файлах на ПК сразу видны в Docker
+    depends_on:
+      - db
+
+  # 2. База данных (MySQL)
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword # Пароль для root
+      MYSQL_DATABASE: auth_db           # Имя базы данных (создастся сама)
+    ports:
+      - "3307:3306" # Порт 3307 на вашем ПК (чтобы можно было подключиться извне)
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./migration.sql:/docker-entrypoint-initdb.d/migration.sql # Автомиграция
+
+volumes:
+  db_data: # Специальная папка Docker, чтобы данные БД не удалялись при перезапуске
